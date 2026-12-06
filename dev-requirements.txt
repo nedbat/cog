@@ -32,7 +32,7 @@ docutils==0.22.4
     # via
     #   readme-renderer
     #   sphinx
-filelock==4.2.4
+filelock==4.3.0
     # via
     #   python-discovery
     #   tox
