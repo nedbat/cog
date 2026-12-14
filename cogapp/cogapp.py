@@ -10,6 +10,7 @@ import shlex
 import sys
 import traceback
 import types
+from contextlib import closing
 
 from .errors import (
     CogCheckFailed,
@@ -143,6 +144,7 @@ class Cog(Redirectable):
         self.cogmodulename = "cog"
         self.create_cog_module()
         self.check_failed = False
+        self._input_newline = None
         self.hash_handler = None
         self._fix_end_output_patterns()
 
@@ -175,7 +177,11 @@ class Cog(Redirectable):
         opts = {}
         mode = "w"
         opts["encoding"] = self.options.encoding
-        opts["newline"] = self.options.newline
+        opts["newline"] = (
+            self._input_newline
+            if self.options.newline is None
+            else self.options.newline
+        )
         fdir = os.path.dirname(fname)
         if fdir and not os.path.exists(fdir):
             os.makedirs(fdir)
@@ -338,6 +344,9 @@ class Cog(Redirectable):
                 if not self.options.no_generate:
                     fname = f"<cog {file_name_in}:{first_line_num}>"
                     gen = gen.evaluate(cog=self, globals=globals, fname=fname)
+                    if self._input_newline is not None:
+                        # Match the universal-newline input before hashing or writing.
+                        gen = gen.replace("\r\n", "\n").replace("\r", "\n")
                     gen = self.suffix_lines(gen)
                     new_hash = self.hash_handler.compute_hash(gen)
                     file_out.write(gen)
@@ -441,6 +450,8 @@ class Cog(Redirectable):
         """Process one filename through cog."""
 
         self.save_include_path()
+        saved_newline = self._input_newline
+        self._input_newline = None
         need_newline = False
 
         try:
@@ -461,9 +472,11 @@ class Cog(Redirectable):
                     need_newline = True
 
                 try:
-                    file_old_file = self.open_input_file(fname)
-                    old_text = file_old_file.read()
-                    file_old_file.close()
+                    with closing(self.open_input_file(fname)) as file_old_file:
+                        old_text = file_old_file.read()
+                        newlines = getattr(file_old_file, "newlines", None)
+                    if self.options.newline is None and isinstance(newlines, str):
+                        self._input_newline = newlines
                     new_text = self.process_string(old_text, fname=fname)
                     if old_text != new_text:
                         if self.options.verbosity >= 1:
@@ -498,6 +511,7 @@ class Cog(Redirectable):
             else:
                 self.process_file(fname, self.stdout, fname)
         finally:
+            self._input_newline = saved_newline
             self.restore_include_path()
 
     def process_wildcards(self, fname):

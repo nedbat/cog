@@ -315,9 +315,12 @@ The ``-d`` flag tells cog to delete the Python code from the output file.  This
 lets you generate content in a public file but not have to show the Python
 to your customers.
 
-The ``-U`` flag causes the output file to use pure Unix newlines rather than
-the platform's native line endings.  You can use this on Windows to produce
-Unix-style output files.
+When ``-r`` rewrites a file, it preserves the input's line ending if the file
+uses only LF, CRLF, or CR.  Files with mixed or undetectable line endings use
+the platform's native line endings when rewritten.  An unchanged file is
+not rewritten.
+
+The ``-U`` flag makes files written by cog use Unix (LF) line endings instead.
 
 The ``-I`` flag adds a directory to the path used to find Python modules.
 By default, cog only adds the directory containing the input file.

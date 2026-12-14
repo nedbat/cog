@@ -1474,7 +1474,7 @@ class TestFileHandling(TestCaseWithTempDir):
 
 
 class CogTestLineEndings(TestCaseWithTempDir):
-    """Tests for -U option (force LF line-endings in output)."""
+    """Tests for line endings in generated and replaced files."""
 
     lines_in = [
         "Some text.",
@@ -1499,9 +1499,14 @@ class CogTestLineEndings(TestCaseWithTempDir):
     ]
 
     def test_output_native_eol(self):
-        make_files({"infile": "\n".join(self.lines_in)})
+        make_files({"infile": "\r".join(self.lines_in).encode("utf-8")})
         self.cog.callable_main(["argv0", "-o", "outfile", "infile"])
         self.assertFileContent("outfile", os.linesep.join(self.lines_out))
+
+    def test_stdout_eol(self):
+        make_files({"infile": "\r\n".join(self.lines_in).encode("utf-8")})
+        self.cog.callable_main(["argv0", "infile"])
+        self.assertEqual(self.output.getvalue(), "\n".join(self.lines_out))
 
     def test_output_lf_eol(self):
         make_files({"infile": "\n".join(self.lines_in)})
@@ -1514,9 +1519,81 @@ class CogTestLineEndings(TestCaseWithTempDir):
         self.assertFileContent("test.cog", os.linesep.join(self.lines_out))
 
     def test_replace_lf_eol(self):
-        make_files({"test.cog": "\n".join(self.lines_in)})
+        make_files({"test.cog": "\r\n".join(self.lines_in).encode("utf-8")})
         self.cog.callable_main(["argv0", "-U", "-r", "test.cog"])
         self.assertFileContent("test.cog", "\n".join(self.lines_out))
+
+    def test_replace_preserves_input_eol(self):
+        for newline in ("\r\n", "\n", "\r"):
+            with self.subTest(newline=newline):
+                self.new_cog()
+                make_files({"test.cog": newline.join(self.lines_in).encode("utf-8")})
+                self.cog.callable_main(["argv0", "-r", "test.cog"])
+                self.assertFileContent("test.cog", newline.join(self.lines_out))
+
+    def test_replace_mixed_eol_uses_native_eol(self):
+        mixed = self.lines_in[0] + "\r\n" + "\n".join(self.lines_in[1:])
+        make_files({"test.cog": mixed.encode("utf-8")})
+        self.cog.callable_main(["argv0", "-r", "test.cog"])
+        self.assertFileContent("test.cog", os.linesep.join(self.lines_out))
+
+    def test_replace_no_change_leaves_bytes_alone(self):
+        mixed = self.lines_out[0] + "\r\n" + "\n".join(self.lines_out[1:])
+        make_files({"test.cog": mixed.encode("utf-8")})
+        self.cog.callable_main(["argv0", "-r", "test.cog"])
+        self.assertFileContent("test.cog", mixed)
+
+    def test_replace_preserves_explicit_crlf_with_checksum(self):
+        lines = self.lines_in[:]
+        lines[2] = r'cog.out("Cog text\r\n")'
+        make_files({"test.cog": "\r\n".join(lines).encode("utf-8")})
+
+        self.cog.callable_main(["argv0", "-r", "-c", "test.cog"])
+        with open("test.cog", "rb") as f:
+            generated = f.read()
+        self.assertIn(b"Cog text\r\n//[[[end]]] (sum: ", generated)
+        self.assertNotIn(b"\r\r\n", generated)
+
+        self.new_cog()
+        self.cog.callable_main(["argv0", "--check", "-c", "test.cog"])
+        self.assertFileContent("test.cog", generated.decode("utf-8"))
+
+    def test_replace_preserves_overrides_and_keeps_eol_file_local(self):
+        class ReadAndClose:
+            def __init__(self, stream):
+                self.stream = stream
+
+            def read(self):
+                return self.stream.read()
+
+            def close(self):
+                self.stream.close()
+
+        class CustomCog(Cog):
+            def open_input_file(self, fname):
+                stream = super().open_input_file(fname)
+                return ReadAndClose(stream) if fname == "unknown.cog" else stream
+
+            def replace_file(self, old_path, new_text):
+                super().replace_file(old_path, new_text)
+
+            def open_output_file(self, fname):
+                return super().open_output_file(fname)
+
+        mixed = self.lines_in[0] + "\r\n" + "\n".join(self.lines_in[1:])
+        make_files(
+            {
+                "cr.cog": "\r".join(self.lines_in).encode("utf-8"),
+                "mixed.cog": mixed.encode("utf-8"),
+                "unknown.cog": "\r".join(self.lines_in).encode("utf-8"),
+            }
+        )
+        engine = CustomCog()
+        engine.set_output(stdout=self.output, stderr=self.output)
+        engine.callable_main(["argv0", "-r", "cr.cog", "mixed.cog", "unknown.cog"])
+        self.assertFileContent("cr.cog", "\r".join(self.lines_out))
+        self.assertFileContent("mixed.cog", os.linesep.join(self.lines_out))
+        self.assertFileContent("unknown.cog", os.linesep.join(self.lines_out))
 
 
 class CogTestCharacterEncoding(TestCaseWithTempDir):
