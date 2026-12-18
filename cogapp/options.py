@@ -82,6 +82,7 @@ class CogOptions:
     hash_output: bool = False
     _parser.add_argument(
         "-c",
+        "--checksum",
         dest="hash_output",
         action="store_true",
         help="Checksum the output to protect it against accidental change.",
@@ -160,6 +161,7 @@ class CogOptions:
     replace: bool = False
     _parser.add_argument(
         "-r",
+        "--replace",
         dest="replace",
         action="store_true",
         help="Replace the input file with the output.",
