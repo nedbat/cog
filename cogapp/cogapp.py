@@ -502,6 +502,8 @@ class Cog(Redirectable):
 
     def process_wildcards(self, fname):
         files = glob.glob(fname)
+        if self.options.output_name and len(files) > 1:
+            raise CogUsageError("-o requires a single input file")
         if files:
             for matching_file in files:
                 self.process_one_file(matching_file)
@@ -567,6 +569,8 @@ class Cog(Redirectable):
             return
 
         if self.options.args:
+            if self.options.output_name and len(self.options.args) > 1:
+                raise CogUsageError("-o requires a single input file")
             for a in self.options.args:
                 self.process_arguments([a])
         else:
