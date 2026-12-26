@@ -839,6 +839,19 @@ class ArgumentHandlingTests(TestCaseWithTempDir):
         with self.assertRaisesRegex(CogUsageError, r"^Can't use -o with &file$"):
             self.cog.callable_main(["argv0", "-o", "foo", "&cogfiles.txt"])
 
+    def test_dash_o_rejects_multiple_inputs(self):
+        for inputs in (["one.cog", "two.cog"], ["*.cog"]):
+            with self.subTest(inputs=inputs):
+                make_files(
+                    {"one.cog": "one", "two.cog": "two", "out.cogged": "existing"}
+                )
+                self.new_cog()
+                status = self.cog.main(["argv0", "-o", "out.cogged", *inputs])
+
+                self.assertFileContent("out.cogged", "existing")
+                self.assertEqual(status, 2)
+                self.assertIn("-o requires a single input file", self.output.getvalue())
+
     def test_no_diff_without_check(self):
         with self.assertRaisesRegex(
             CogUsageError, r"^Can't use --diff without --check$"
