@@ -198,14 +198,14 @@ class Cog(Redirectable):
         file_name_out = fname or ""
         file_in_to_close = file_out_to_close = None
         # Convert filenames to files.
-        if isinstance(file_in, (bytes, str)):
+        if isinstance(file_in, (bytes, str, os.PathLike)):
             # Open the input file.
-            file_name_in = file_in
-            file_in = file_in_to_close = self.open_input_file(file_in)
-        if isinstance(file_out, (bytes, str)):
+            file_name_in = os.fsdecode(file_in)
+            file_in = file_in_to_close = self.open_input_file(file_name_in)
+        if isinstance(file_out, (bytes, str, os.PathLike)):
             # Open the output file.
-            file_name_out = file_out
-            file_out = file_out_to_close = self.open_output_file(file_out)
+            file_name_out = os.fsdecode(file_out)
+            file_out = file_out_to_close = self.open_output_file(file_name_out)
 
         start_dir = os.getcwd()
 
