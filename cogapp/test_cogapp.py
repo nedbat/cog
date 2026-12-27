@@ -1014,6 +1014,19 @@ class TestMain(TestCaseWithTempDir):
         assert expected == sys.stderr.getvalue()
 
 
+def test_process_file_accepts_file_paths(tmp_path):
+    template = tmp_path / "template.cog"
+    result = tmp_path / "rendered.txt"
+    template.write_text(
+        '[[[cog cog.outl("Hello from a path") ]]]\n[[[end]]]\n',
+        encoding="utf-8",
+    )
+    cog = Cog()
+    cog.options.delete_code = True
+    cog.process_file(template, result)
+    assert result.read_text(encoding="utf-8") == "Hello from a path\n"
+
+
 class TestFileHandling(TestCaseWithTempDir):
     def test_simple(self):
         d = {
