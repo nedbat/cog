@@ -6,10 +6,12 @@ import re
 def white_prefix(strings):
     """Find the whitespace prefix common to non-blank lines in `strings`."""
     # Remove all blank lines from the list
-    strings = [s for s in strings if s.strip() != ""]
+    strings = list(strings)
+    is_bytes = any(isinstance(s, bytes) for s in strings)
+    strings = [s for s in strings if s.strip()]
 
     if not strings:
-        return ""
+        return b"" if is_bytes else ""
 
     # Find initial whitespace chunk in the first line.
     # This is the best prefix we can hope for.

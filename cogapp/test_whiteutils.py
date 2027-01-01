@@ -97,3 +97,17 @@ def test_reindent_block(text, indent, expected):
 )
 def test_common_prefix(strings, expected):
     assert common_prefix(strings) == expected
+
+
+def test_white_prefix_and_reindent_block_with_bytes_blank_lines():
+    assert white_prefix([b"    hello", b"", b"    world"]) == b"    "
+    assert white_prefix([b"    hello", b"   ", b"  world"]) == b"  "
+    assert white_prefix([b"", b"   "]) == b""
+    assert reindent_block(b"    a\n\n    b") == b"a\n\nb"
+    assert reindent_block(b"    a\n\n    b", b"  ") == b"  a\n\n  b"
+
+
+def test_white_prefix_accepts_iterators():
+    assert white_prefix(iter(["  a", "", " b"])) == " "
+    assert white_prefix(iter([b"    a", b"", b"  b"])) == b"  "
+    assert white_prefix(iter([b"", b" "])) == b""
