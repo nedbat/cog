@@ -40,7 +40,7 @@ Cog is a command-line utility which takes arguments in standard form.
 
     options:
       -h, --help            show this help message and exit
-      -c                    Checksum the output to protect it against accidental
+      -c, --checksum        Checksum the output to protect it against accidental
                             change.
       -d                    Delete the Python code from the output file.
       -D name=val           Define a global string available to your Python code.
@@ -52,7 +52,7 @@ Cog is a command-line utility which takes arguments in standard form.
       -p PROLOGUE           Prepend the Python source with PROLOGUE. Useful to
                             insert an import line. Example: -p "import math"
       -P                    Use print() instead of cog.outl() for code output.
-      -r                    Replace the input file with the output.
+      -r, --replace         Replace the input file with the output.
       -s STRING             Suffix all generated output lines with STRING.
       -U                    Write the output with Unix newlines (only LF line-
                             endings).
@@ -77,7 +77,7 @@ Cog is a command-line utility which takes arguments in standard form.
                             all files, 1 lists only changed files, 0 lists no
                             files.
 
-.. {{{end}}} (sum: PC7aU7vkZv)
+.. {{{end}}} (sum: 51p4ak0eQB)
 
 In addition to running cog as a command on the command line, you can also
 invoke it as a module with the Python interpreter:

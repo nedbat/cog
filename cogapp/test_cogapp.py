@@ -500,6 +500,20 @@ class CogTestsInMemory(TestCase):
 class CogOptionsTests(TestCase):
     """Test the CogOptions class."""
 
+    def test_checksum_and_replace_long_options(self):
+        short = CogOptions()
+        short.parse_args(["-c", "-r"])
+        long = CogOptions()
+        long.parse_args(["--checksum", "--replace"])
+        self.assertEqual(short, long)
+        self.assertTrue(long.hash_output)
+        self.assertTrue(long.replace)
+
+        check = CogOptions()
+        check.parse_args(["--check"])
+        self.assertTrue(check.check)
+        self.assertFalse(check.hash_output)
+
     def test_equality(self):
         o = CogOptions()
         p = CogOptions()
